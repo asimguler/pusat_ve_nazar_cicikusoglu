@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sana bir mektubum var</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --GH: min(50vh, 440px);
+    --bg: #2a1f2d;
+    --bg2: #4a2f4c;
+    --paper: #fbf3e4;
+    --ink: #3a2b2b;
+    --rose: #b5476a;
+    --rose-dark: #8f3552;
+    --H: min(74vh, 620px);
+  }
+  @supports (height: 1dvh) { :root { --H: min(74dvh, 620px); --GH: min(50dvh, 440px); } }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Lora', Georgia, serif;
+    background: radial-gradient(circle at 50% 25%, var(--bg2), var(--bg) 70%);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px);
+    position: relative;
+  }
+
+  /* ---------- Arka plan: süzülen kalpler ve çiçekler ---------- */
+  #ambient { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .drift {
+    position: absolute; bottom: -50px;
+    opacity: 0;
+    animation: drift linear forwards;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,.25));
+  }
+  @keyframes drift {
+    0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+    10%  { opacity: .85; }
+    50%  { transform: translate(var(--sway), -55vh) rotate(var(--rot)); }
+    90%  { opacity: .7; }
+    100% { transform: translate(calc(var(--sway) * -1), -115vh) rotate(calc(var(--rot) * 2)); opacity: 0; }
+  }
+
+  .screen { display: none; width: 100%; max-width: 520px; text-align: center; position: relative; z-index: 2; }
+  .screen.active { display: block; }
+
+  /* ---------- Zarf ---------- */
+  .envelope-wrap { cursor: pointer; display: inline-block; outline: none; transition: opacity .7s ease, transform .7s ease; }
+  .envelope-wrap.away { opacity: 0; transform: translateY(50px) scale(.95); pointer-events: none; }
+  .envelope {
+    position: relative;
+    width: min(320px, 80vw);
+    height: min(210px, 52vw);
+    background: #e9d5b5;
+    border-radius: 6px;
+    box-shadow: 0 20px 40px rgba(0,0,0,.45), 0 0 60px rgba(255,150,190,.25);
+    margin: 0 auto;
+    animation: bob 3s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg);} 50% { transform: translateY(-10px) rotate(1deg);} }
+  .envelope .flap {
+    position: absolute; top: 0; left: 0; width: 100%; height: 55%;
+    background: #dcc29a;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top;
+    transition: transform .6s ease;
+    z-index: 3;
+  }
+  .envelope .front {
+    position: absolute; inset: 0;
+    background: #e9d5b5;
+    clip-path: polygon(0 100%, 0 0, 50% 58%, 100% 0, 100% 100%);
+    border-radius: 6px;
+    z-index: 2;
+  }
+  .envelope .seal {
+    position: absolute; top: 42%; left: 50%;
+    width: 46px; height: 46px; margin: -23px 0 0 -23px;
+    background: var(--rose); border-radius: 50%;
+    z-index: 4;
+    display: grid; place-items: center;
+    color: #fff; font-size: 22px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35);
+    animation: beat 1.4s infinite;
+  }
+  .envelope.open { animation: none; }
+  .envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope.open .seal { opacity: 0; animation: none; }
+
+  /* Zarfın içindeki katlanmış kağıt */
+  .mini-paper {
+    position: absolute; left: 8%; top: 16%;
+    width: 84%; height: 70%;
+    background: linear-gradient(#fbf3e4, #f3e7cf);
+    border-radius: 3px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    z-index: 2;   /* .front'tan önce yazıldığı için onun arkasında kalır */
+    transition: transform 1s cubic-bezier(.3,.8,.3,1), opacity .6s ease;
+  }
+  .mini-paper::before, .mini-paper::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 1px;
+    background: rgba(143,53,82,.28);
+    box-shadow: 0 1px 0 rgba(255,255,255,.7);
+  }
+  .mini-paper::before { top: 33%; }
+  .mini-paper::after  { top: 66%; }
+  .mini-paper .mh { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); font-size: 18px; }
+  .mini-paper.out  { transform: translateY(-72%); }
+  .mini-paper.grow { transform: translateY(-72%) scale(1.35); opacity: 0; }
+
+  .hint {
+    margin-top: 30px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.8rem;
+    color: #f0dfc9;
+    animation: pulseText 2.4s ease-in-out infinite;
+    transition: opacity .5s;
+  }
+  .hint.away { opacity: 0; animation: none; }
+  @keyframes pulseText { 0%,100% { opacity: .65;} 50% { opacity: 1;} }
+  @keyframes beat { 0%,100% { transform: scale(1);} 50% { transform: scale(1.18);} }
+
+  /* ---------- Katlanmış kağıt açılışı ---------- */
+  .letter-card { position: relative; }
+  .letter-card.rise { animation: rise .8s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(60px) scale(.94) rotate(-1.5deg); }
+    to   { opacity: 1; transform: none; }
+  }
+  .fold-stage { position: relative; width: 100%; height: var(--H); }
+  .fold-wrap {
+    position: absolute; inset: 0;
+    perspective: 1500px;
+    transform: translateY(calc(var(--H) / 3));
+    transition: transform 1.9s ease-in-out;
+    animation: foldIn .6s ease both;
+  }
+  .fold-wrap.go { transform: translateY(0); }
+  @keyframes foldIn { from { opacity: 0; scale: .8; } to { opacity: 1; scale: 1; } }
+  .fold { position: absolute; left: 0; top: 0; width: 100%; height: 33.34%; transform-style: preserve-3d; }
+  .p { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+  .p1 { background: #fbf3e4; border-radius: 4px 4px 0 0; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .p2, .p3 { position: absolute; left: 0; top: 100%; transform-origin: 50% 0; }
+  .p2 { background: #f4e8d0; transform: rotateX(180deg) translateZ(2px); transition: transform .95s ease-in-out; box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+  .p3 { background: #fbf3e4; border-radius: 0 0 4px 4px; transform: rotateX(-180deg) translateZ(-2px); transition: transform .95s ease-in-out .95s; box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+  .p2::before, .p3::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(90,50,40,.22), transparent 28%);
+  }
+  .fold-wrap.go .p2 { transform: rotateX(0deg) translateZ(0px); }
+  .fold-wrap.go .p3 { transform: rotateX(0deg) translateZ(0px); }
+  .fold-wrap.done { visibility: hidden; }
+
+  /* Gerçek mektup (sabit boy, içi kaydırılır) */
+  .letter {
+    background: var(--paper);
+    border-radius: 4px;
+    padding: 38px 30px 32px;
+    box-shadow: 0 24px 50px rgba(0,0,0,.5);
+    text-align: left;
+    max-height: 84vh;
+    overflow-y: auto;
+    background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(181,71,106,.12) 32px);
+    background-attachment: local;
+  }
+  .letter.fixed {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 0; max-height: none; overflow: hidden;
+    background-image: none;
+    opacity: 0; pointer-events: none;
+    transition: opacity .7s ease;
+  }
+  .letter.fixed.show { opacity: 1; pointer-events: auto; }
+  .scroll-wrap { position: relative; flex: 1; min-height: 0; }
+  .letter-scroll {
+    position: absolute; inset: 0;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 32px 28px 14px;
+    background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(181,71,106,.12) 32px);
+    background-attachment: local;
+  }
+  .scroll-fade {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 44px;
+    background: linear-gradient(rgba(251,243,228,0), var(--paper));
+    pointer-events: none; opacity: 0; transition: opacity .3s;
+  }
+  .scroll-fade.on { opacity: 1; }
+  .letter p, .letter-scroll p {
+    font-size: 1.05rem; line-height: 32px;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .letter p + p { margin-top: 32px; }
+  .letter .sign {
+    font-family: 'Caveat', cursive;
+    font-size: 1.9rem;
+    color: var(--rose-dark);
+    margin-top: 32px;
+    line-height: 32px;
+    text-align: right;
+  }
+  .letter .big {
+    font-family: 'Caveat', cursive;
+    font-size: 1.9rem; line-height: 32px;
+    color: var(--rose-dark);
+  }
+
+  .deco { position: absolute; font-size: 2rem; z-index: 3; pointer-events: none; transform-origin: bottom center; animation: sway 3.5s ease-in-out infinite; }
+  .deco.tl { top: -18px; left: -14px; }
+  .deco.tr { top: -20px; right: -12px; animation-delay: -1s; }
+  .deco.bl { bottom: -16px; left: -12px; animation-delay: -2s; }
+  .deco.br { bottom: -18px; right: -14px; animation-delay: -.5s; font-size: 2.3rem; }
+  .deco.tm { top: -26px; left: 50%; margin-left: -16px; animation-delay: -1.7s; }
+  @keyframes sway { 0%,100% { transform: rotate(-9deg) scale(1);} 50% { transform: rotate(9deg) scale(1.1);} }
+  .decos-hidden .deco { opacity: 0; }
+  .deco { transition: opacity .8s ease; }
+
+  .reveal { opacity: 0; transform: translateY(14px); }
+  .reveal.in { opacity: 1; transform: none; transition: opacity 1s ease, transform 1s ease; }
+
+  .btn {
+    font-family: inherit;
+    border: 0;
+    cursor: pointer;
+    border-radius: 999px;
+    padding: 12px 26px;
+    font-size: 1.05rem;
+    background: var(--rose);
+    color: #fff;
+    transition: background .2s, transform .15s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .btn:hover { background: var(--rose-dark); }
+  .btn:active { transform: scale(.96); }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .next-wrap { padding: 10px 0 18px; text-align: center; background: var(--paper); }
+  #toQuestion { animation: pulseBtn 1.8s ease-in-out infinite; }
+  @keyframes pulseBtn { 0%,100% { box-shadow: 0 0 0 0 rgba(181,71,106,.5);} 50% { box-shadow: 0 0 0 12px rgba(181,71,106,0);} }
+
+  /* ---------- Soru ---------- */
+  .question h2 {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(2.6rem, 10vw, 3.6rem);
+    color: #fbe9d8;
+    margin-bottom: 20px;
+    animation: rise .8s both;
+  }
+  .choices { position: relative; height: 62vh; max-height: 500px; touch-action: none; }
+  .choices .btn { position: absolute; }
+  #yes {
+    left: 50%; top: 6px;
+    transform: translateX(-50%);
+    font-size: 1.25rem;
+    padding: 14px 36px;
+    z-index: 5;
+    animation: yesPulse 1.6s ease-in-out infinite;
+    transition: font-size .3s, padding .3s, background .2s;
+  }
+  #yes:active { transform: translateX(-50%) scale(.95); }
+  @keyframes yesPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,140,180,.6);} 50% { box-shadow: 0 0 0 14px rgba(255,140,180,0);} }
+  #no {
+    left: 50%; top: 6px;
+    background: #5d4a60;
+    color: #eadbe6;
+    z-index: 4;
+    touch-action: none;
+    transition: left .25s cubic-bezier(.3,1.6,.5,1), top .25s cubic-bezier(.3,1.6,.5,1), background .2s;
+    -webkit-touch-callout: none;
+  }
+  #no:hover { background: #5d4a60; }
+  .tease {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    font-family: 'Caveat', cursive;
+    font-size: 1.7rem;
+    color: #f0dfc9;
+    min-height: 2em;
+  }
+
+  /* ---------- Teşekkür ---------- */
+  .thanks .letter { text-align: left; max-height: min(68vh, 560px); }
+  .game-cta { margin-top: 18px; text-align: center; }
+  .thanks .heart { font-size: 3.4rem; display: block; text-align: center; margin-bottom: 14px; animation: beat 1.2s infinite; }
+
+  .burst {
+    position: fixed; pointer-events: none; z-index: 30;
+    animation: burst 1.4s ease-out forwards;
+  }
+  @keyframes burst {
+    0%   { transform: translate(0,0) scale(.4); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(var(--rot)); opacity: 0; }
+  }
+  .rain {
+    position: fixed; top: -40px; pointer-events: none; z-index: 30;
+    animation: rain linear forwards;
+  }
+  @keyframes rain {
+    to { transform: translate(var(--sway), 110vh) rotate(360deg); opacity: .8; }
+  }
+
+
+  /* ---------- Oyun ---------- */
+  .game { text-align: center; }
+  .gtitle { font-family: 'Caveat', cursive; font-size: clamp(1.9rem, 7.5vw, 2.6rem); line-height: 1.05; color: #fbe9d8; margin-bottom: 6px; }
+  .gsub { font-size: .95rem; color: #e8d9c4; margin-bottom: 10px; }
+  .hud { margin-bottom: 10px; }
+  .hud.shake { animation: shake .5s; }
+  @keyframes shake { 0%,100% { transform: translateX(0);} 20% { transform: translateX(-8px);} 40% { transform: translateX(8px);} 60% { transform: translateX(-5px);} 80% { transform: translateX(5px);} }
+  .bar { height: 14px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ff7aa8, #ffb3c9); transition: width .35s ease; }
+  .hudrow { display: flex; justify-content: space-between; color: #f0dfc9; font-size: .9rem; margin-top: 4px; }
+  .arena {
+    position: relative; width: 100%; height: var(--GH);
+    border-radius: 18px; overflow: hidden;
+    background: linear-gradient(#3d2745, #2a1f2d);
+    border: 1px solid rgba(255,255,255,.14);
+    touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  .rope { position: absolute; top: 0; width: 2px; height: 104px; background: #c2a283; z-index: 1; }
+  .rope.l { left: calc(5% + 14px); }
+  .rope.r { right: calc(5% + 14px); }
+  .perch {
+    position: absolute; left: 5%; right: 5%; top: 104px; height: 11px;
+    border-radius: 6px; background: linear-gradient(#a06b45, #6b4429);
+    box-shadow: 0 3px 6px rgba(0,0,0,.4); z-index: 5;
+  }
+  .bird { position: absolute; width: 72px; height: 80px; z-index: 6; transition: left .95s ease-in-out, top .95s ease-in-out; }
+  .bird.pusat { --b: #9aa3ab; --bl: #cfd5da; --w: #6b747c; }
+  .bird.nazar { --b: #3d9be0; --bl: #9bd6f7; --w: #2275b8; }
+  .bird svg { display: block; transform-origin: 50% 100%; animation: idle 3.2s ease-in-out infinite; }
+  .bird.nazar svg { animation-delay: -1.4s; }
+  .bird.flying svg { animation: none; }
+  .bird svg.flip { scale: -1 1; }
+  .bird .name {
+    position: absolute; left: 50%; top: -22px; transform: translateX(-50%);
+    font-family: 'Caveat', cursive; font-size: 1.25rem; line-height: 1;
+    color: #fff; background: rgba(0,0,0,.4);
+    padding: 2px 9px 3px; border-radius: 999px; white-space: nowrap;
+  }
+  .wing { transform-box: fill-box; transform-origin: 80% 15%; }
+  .bird.flying .wing { animation: flap .16s ease-in-out infinite alternate; }
+  @keyframes flap { from { transform: rotate(-30deg); } to { transform: rotate(18deg); } }
+  @keyframes idle {
+    0%, 45%, 60%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(1px) rotate(3deg); }
+    55% { transform: translateY(0) rotate(-3deg); }
+  }
+  .heart {
+    position: absolute; left: 0; top: 0;
+    display: grid; place-items: center;
+    cursor: pointer; z-index: 3;
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation; will-change: transform;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,.3));
+  }
+  .heart.gold { z-index: 4; filter: drop-shadow(0 0 12px #ffd36b) drop-shadow(0 0 26px rgba(255,211,107,.6)); animation: goldPulse 1s ease-in-out infinite; }
+  @keyframes goldPulse { 50% { scale: 1.12; } }
+  .heart.fade { opacity: 0; transition: opacity .3s; }
+  .heart.carried { transition: transform .95s ease-in-out, opacity .5s ease .5s; animation: none; }
+  .heart.broken { transition: transform .9s ease-in, opacity .9s ease; animation: none; }
+  .bubble {
+    position: absolute; z-index: 8; width: max-content; max-width: 230px;
+    background: #fff; color: #3a2b2b;
+    font-family: 'Caveat', cursive; font-size: 1.35rem; line-height: 1.1;
+    padding: 6px 12px; border-radius: 14px; text-align: center;
+    opacity: 0; transform: translateX(-50%) scale(.8);
+    transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .bubble.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  .bubble.below::after { bottom: auto; top: -7px; border: 7px solid transparent; border-bottom-color: #fff; border-top: 0; }
+  .gmsg { position: absolute; left: 0; right: 0; bottom: 10px; font-family: 'Caveat', cursive; font-size: 1.6rem; color: #ffe3a8; pointer-events: none; z-index: 7; }
+
+  /* ---------- Ses düğmesi ---------- */
+  #mute {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 0; cursor: pointer; z-index: 60;
+    background: rgba(255,255,255,.14); color: #fff; font-size: 20px;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none;
+  }
+  #mute.show { display: grid; place-items: center; }
+  #mute:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* ---------- Yatay çevrilince uyarı (sadece telefon) ---------- */
+  #rotate {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg); color: #fbe9d8;
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    font-family: 'Caveat', cursive; font-size: 2rem; text-align: center; padding: 20px;
+  }
+  #rotate .ph { font-size: 3rem; display: inline-block; animation: turn 2s ease-in-out infinite; }
+  @keyframes turn { 0%,100% { transform: rotate(90deg);} 50% { transform: rotate(0deg);} }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #rotate { display: flex; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="ambient"></div>
+<button id="mute" aria-label="Sesi aç/kapat">🔊</button>
+<div id="rotate"><span class="ph">📱</span><p>Telefonu dikey çevir lütfen</p></div>
+
+<!-- 1) ZARF -->
+<section class="screen active" id="s-envelope">
+  <div class="envelope-wrap" id="envelopeWrap" tabindex="0" role="button" aria-label="Mektubu aç">
+    <div class="envelope" id="envelope">
+      <div class="flap"></div>
+      <div class="mini-paper" id="miniPaper"><span class="mh">💗</span></div>
+      <div class="front"></div>
+      <div class="seal">♥</div>
+    </div>
+  </div>
+  <p class="hint" id="hint">Sana bir mektubum var. Açmak için dokun.</p>
+</section>
+
+<!-- 2) MEKTUP (katlanmış kağıt açılır) -->
+<section class="screen" id="s-letter">
+  <div class="letter-card decos-hidden" id="letterCard">
+    <span class="deco tl">🌸</span>
+    <span class="deco tm">💗</span>
+    <span class="deco tr">🌷</span>
+    <span class="deco bl">🌹</span>
+    <span class="deco br">🌸</span>
+
+    <div class="fold-stage">
+      <!-- katlanmış kağıt: 3 parça -->
+      <div class="fold-wrap" id="foldWrap">
+        <div class="fold">
+          <div class="p p1">
+            <div class="p p2">
+              <div class="p p3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- gerçek mektup -->
+      <div class="letter fixed" id="letterReal">
+        <div class="scroll-wrap">
+          <div class="letter-scroll" id="letterScroll">
+            <div id="letterBody">
+              <!-- ✏️ MEKTUP METNİ: paragrafları değiştirebilir, yeni <p> ekleyebilirsin -->
+              <p>Canım ayrılmış olsakta hala canımsın zaman zaman kalbini kırabiliyorum, üstüne gelebiliyorum, kendini değersiz hissetmeni sağlayabiliyorum ben de bir insanım ve seven bir insanım bu yüzden bazen sağlıklı düşünemiyorum ama seni cidden çok seviyorum, her şeyden sıkıldığım zaman senin yanına kaçıyorum hemen kısa sürede hemen evim gibi oldun.</p>
+              <p>Her derdimi anlatabiliyorum, her türlü konuyu çekinmeden konuşabiliyorum seninle bu yüzden benim için çok değerlisin.</p>
+              <p>Lütfen beni anla ve özrümü kabul et senden canı gönüldennn bir özüüüürrrrr diiiiilllleeeerrriimmmmmm♥</p>
+              <!-- ✏️ İMZA -->
+              <div class="sign">Asım</div>
+            </div>
+          </div>
+          <div class="scroll-fade" id="scrollFade"></div>
+        </div>
+        <div class="next-wrap" id="nextWrap">
+          <button class="btn" id="toQuestion">Devam</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3) SORU -->
+<section class="screen question" id="s-question">
+  <!-- ✏️ SORU METNİ -->
+  <h2>Beni affettin mi?</h2>
+  <div class="choices" id="choices">
+    <button class="btn" id="yes">Evet</button>
+    <button class="btn" id="no" tabindex="-1">Hayır</button>
+    <div class="tease" id="tease"></div>
+  </div>
+</section>
+
+<!-- 4) SON MESAJ -->
+<section class="screen thanks" id="s-thanks">
+  <div class="letter-card rise">
+    <span class="deco tl">🌸</span>
+    <span class="deco tm">💖</span>
+    <span class="deco tr">🌷</span>
+    <span class="deco bl">🌹</span>
+    <span class="deco br">🌸</span>
+    <div class="letter">
+      <div class="heart">💗</div>
+      <!-- ✏️ SON MESAJ -->
+      <p>Beni affettin mi bilmiyorum, geleceğimiz ne olucak bilmiyorum, geçmişte ne yaşandı umrumda değil, ama bildiğim bir şey var seni şuanki halinle kusurlarınla ve güzelliklerinle beraber seviyorum, kendimi değiştirecek kadar seviyorum, seni çevremdeki insanlardan vazgeçicek kadar seviyorum, seni hata yaparak seviyorum, seni mutluyken de seviyorum, üzgünken de seviyorum, sinirliyken de seviyorum, beni sevmediğinde bile seviyorum.</p>
+      <p>Ne yaşanırsa yaşansın iyi ki hayatıma girmişsin, inşaallah ciddi bir ilişkimiz mutlu bir geleceğimiz olur.</p>
+      <p class="big" style="margin-top:32px;">Seni seviyorum...</p>
+      <div class="sign">Asım</div>
+    </div>
+  </div>
+  <div class="game-cta reveal" id="gameCta">
+    <button class="btn" id="gameBtn">Senin için hazırladığım oyuna devam et</button>
+  </div>
+</section>
+
+<!-- 5) OYUN -->
+<section class="screen game" id="s-game">
+  <h2 class="gtitle">Bu oyunu bitiremezsen evleniyoruz 💍</h2>
+  <p class="gsub">Amaç: kalpleri topla! Dokunarak 10 kalp yakala.</p>
+  <div class="hud" id="hud">
+    <div class="bar"><div class="fill" id="gFill"></div></div>
+    <div class="hudrow"><span id="gNum">0 / 10</span><span id="gTry">Deneme: 1</span></div>
+  </div>
+  <div class="arena" id="arena">
+    <div class="rope l"></div><div class="rope r"></div>
+    <div class="perch"></div>
+    <div class="bird pusat" id="birdPusat"><span class="name">Pusat</span></div>
+    <div class="bird nazar" id="birdNazar"><span class="name">Nazar</span></div>
+    <div class="bubble" id="bubble"></div>
+    <div class="gmsg" id="gMsg"></div>
+  </div>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EMOJIS = ['💗', '💖', '🌸', '🌷', '🌹', '💕', '🌺', '✨', '🌼'];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  // ====================== SES EFEKTLERİ ======================
+  let AC = null, master = null, muted = false;
+
+  function initAudio() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    AC = new Ctx();
+    master = AC.createGain();
+    master.gain.value = 0.9;
+    const delay = AC.createDelay(); delay.delayTime.value = 0.28;
+    const fb = AC.createGain(); fb.gain.value = 0.3;
+    const wet = AC.createGain(); wet.gain.value = 0.3;
+    master.connect(AC.destination);
+    master.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(AC.destination);
+  }
+
+  function tone(freq, start, dur, type = 'sine', vol = 0.15, glideTo = null) {
+    if (!AC || muted) return;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, start);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(master);
+    o.start(start); o.stop(start + dur + 0.05);
+  }
+  function noise(start, dur, vol, f0, f1) {   // kağıt hışırtısı
+    if (!AC || muted) return;
+    const len = Math.floor(AC.sampleRate * dur);
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(f0, start);
+    bp.frequency.exponentialRampToValueAtTime(f1, start + dur);
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + dur * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(start);
+  }
+  const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+
+  const sfx = {
+    open() {
+      if (!AC) return; const t = AC.currentTime;
+      noise(t, 0.4, 0.18, 900, 3000);
+      [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, t + 0.15 + i * 0.09, 0.9, 'sine', 0.13));
+    },
+    paper() {
+      if (!AC) return; const t = AC.currentTime;
+      noise(t, 0.55, 0.28, 700, 3800);
+    },
+    line() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(pick([N.E6, N.G6, N.C6]), t, 0.5, 'sine', 0.06);
+    },
+    click() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(520, t, 0.12, 'sine', 0.12, 780);
+    },
+    boing() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(220, t, 0.22, 'sine', 0.16, 520);
+      tone(520, t + 0.1, 0.2, 'triangle', 0.07, 300);
+    },
+    pop() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(rand(500, 900), t, 0.12, 'sine', 0.1, 1400);
+    },
+    yes() {
+      if (!AC) return; const t = AC.currentTime;
+      [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6].forEach((f, i) => tone(f, t + i * 0.09, 0.8, 'triangle', 0.14));
+    },
+    thanks() {
+      if (!AC) return; const t = AC.currentTime;
+      [N.C5, N.E5, N.G5, N.C6].forEach(f => tone(f, t, 2.4, 'sine', 0.09));
+    },
+    collect() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(660, t, 0.15, 'sine', 0.12, 1100);
+    },
+    flap() {
+      if (!AC) return; const t = AC.currentTime;
+      noise(t, 0.4, 0.15, 1500, 4200);
+    },
+    chirp(who) {
+      if (!AC) return; const t = AC.currentTime;
+      const b = who === 'pusat' ? 1800 : 2400;
+      tone(b, t, 0.08, 'triangle', 0.07, b * 1.3);
+      tone(b * 1.2, t + 0.1, 0.08, 'triangle', 0.07, b * 1.5);
+      tone(b * 1.3, t + 0.2, 0.1, 'triangle', 0.06, b);
+    },
+    fail() {
+      if (!AC) return; const t = AC.currentTime;
+      tone(420, t, 0.5, 'triangle', 0.1, 180);
+    }
+  };
+
+  const muteBtn = $('mute');
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Telefonu dikey tutmaya çalış (Android Chrome destekler; iPhone'da yatay çevrilirse uyarı çıkar)
+  function lockPortrait() {
+    try {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {});
+    } catch (e) {}
+  }
+  function startExperience() {
+    initAudio();
+    lockPortrait();
+    muteBtn.classList.add('show');
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!AC) return;
+    if (document.hidden) AC.suspend(); else AC.resume();
+  });
+  // ===========================================================
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  // ---------- Arka plan: süzülen kalp / çiçek ----------
+  const ambient = $('ambient');
+  function spawnDrift() {
+    if (reduced || document.hidden) return;
+    if (ambient.children.length > 22) return;
+    const el = document.createElement('span');
+    el.className = 'drift';
+    el.textContent = pick(EMOJIS);
+    el.style.left = rand(0, 100) + 'vw';
+    el.style.fontSize = rand(16, 34) + 'px';
+    el.style.setProperty('--sway', rand(-60, 60) + 'px');
+    el.style.setProperty('--rot', rand(-60, 60) + 'deg');
+    const dur = rand(7, 13);
+    el.style.animationDuration = dur + 's';
+    ambient.appendChild(el);
+    setTimeout(() => el.remove(), dur * 1000 + 200);
+  }
+  setInterval(spawnDrift, 500);
+  for (let i = 0; i < 8; i++) setTimeout(spawnDrift, i * 150);
+
+  // ---------- Patlama / yağmur ----------
+  function burstAt(x, y, count = 18) {
+    sfx.pop();
+    if (reduced) return;
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'burst';
+      el.textContent = pick(EMOJIS);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.fontSize = rand(16, 30) + 'px';
+      const ang = rand(0, Math.PI * 2), dist = rand(70, 220);
+      el.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      el.style.setProperty('--dy', Math.sin(ang) * dist - 40 + 'px');
+      el.style.setProperty('--rot', rand(-120, 120) + 'deg');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }
+  }
+  function rainFor(ms) {
+    if (reduced) return;
+    const end = Date.now() + ms;
+    const t = setInterval(() => {
+      if (Date.now() > end) return clearInterval(t);
+      for (let i = 0; i < 3; i++) {
+        const el = document.createElement('span');
+        el.className = 'rain';
+        el.textContent = pick(EMOJIS);
+        el.style.left = rand(0, 100) + 'vw';
+        el.style.fontSize = rand(18, 36) + 'px';
+        el.style.setProperty('--sway', rand(-80, 80) + 'px');
+        const dur = rand(3, 6);
+        el.style.animationDuration = dur + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), dur * 1000 + 100);
+      }
+    }, 160);
+  }
+
+  // ---------- Zarf → katlı kağıt çıkar → kağıt açılır ----------
+  let opened = false;
+  function openEnvelope() {
+    if (opened) return;
+    opened = true;
+    startExperience();
+    sfx.open();
+    $('envelope').classList.add('open');
+    const r = $('envelope').getBoundingClientRect();
+    burstAt(r.left + r.width / 2, r.top + r.height / 2, 24);
+
+    setTimeout(() => { $('miniPaper').classList.add('out'); sfx.paper(); }, 800);
+    setTimeout(() => {
+      $('miniPaper').classList.add('grow');
+      $('envelopeWrap').classList.add('away');
+      $('hint').classList.add('away');
+    }, 2000);
+    setTimeout(() => { show('s-letter'); unfold(); }, 2700);
+  }
+  $('envelopeWrap').addEventListener('click', openEnvelope);
+  $('envelopeWrap').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }
+  });
+
+  function unfold() {
+    const wrap = $('foldWrap');
+    void wrap.offsetWidth;
+    setTimeout(() => { wrap.classList.add('go'); sfx.paper(); }, 600);
+    setTimeout(() => sfx.paper(), 600 + 950);
+    setTimeout(() => {
+      $('letterReal').classList.add('show');
+      $('letterCard').classList.remove('decos-hidden');
+      sfx.line();
+      updateFade();
+    }, 600 + 1900 + 100);
+    setTimeout(() => wrap.classList.add('done'), 600 + 1900 + 800);
+  }
+
+  // Kaydırılabilir olduğunu gösteren alt gölge
+  const scrollEl = $('letterScroll'), fadeEl = $('scrollFade');
+  function updateFade() {
+    const more = scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 8;
+    fadeEl.classList.toggle('on', more);
+  }
+  scrollEl.addEventListener('scroll', updateFade, { passive: true });
+  window.addEventListener('resize', updateFade);
+
+  $('toQuestion').addEventListener('click', () => {
+    sfx.click();
+    show('s-question');
+    placeNo(true);
+  });
+
+  // ---------- Kaçan "Hayır" butonu ----------
+  const no = $('no'), yes = $('yes'), box = $('choices'), tease = $('tease');
+  // ✏️ "Hayır" kaçarken çıkacak yazılar
+  const teases = [
+    'Lütfen ama',
+    'Bi daha dene',
+    'O kadar kolay değil',
+    'Bence affetmelisin',
+    'Pusat affetmen gerektiğini söylüyor'
+  ];
+  let teaseIdx = 0, dodges = 0;
+
+  function placeNo(initial) {
+    const b = box.getBoundingClientRect();
+    const w = no.offsetWidth, h = no.offsetHeight;
+    const y = yes.getBoundingClientRect();
+    let x, yy, tries = 0, overlap;
+    do {
+      x = rand(0, Math.max(0, b.width - w));
+      yy = rand(0, Math.max(0, b.height - h - 56));
+      overlap =
+        x + w > y.left - b.left - 14 && x < y.right - b.left + 14 &&
+        yy + h > y.top - b.top - 14 && yy < y.bottom - b.top + 14;
+      tries++;
+    } while (overlap && tries < 60);
+    if (initial) {
+      no.style.left = Math.min(b.width - w, b.width / 2 + 90) + 'px';
+      no.style.top = '6px';
+      return;
+    }
+    no.style.left = x + 'px';
+    no.style.top = yy + 'px';
+    tease.textContent = teases[teaseIdx++ % teases.length];
+    sfx.boing();
+    dodges++;
+    if (dodges <= 8) {
+      yes.style.fontSize = (1.25 + dodges * 0.07) + 'rem';
+      yes.style.padding = (14 + dodges) + 'px ' + (36 + dodges * 3) + 'px';
+    }
+  }
+
+  function dodge(e) {
+    if (e.cancelable) e.preventDefault();
+    e.stopPropagation();
+    placeNo(false);
+  }
+  ['mouseenter', 'mousedown', 'pointerdown', 'pointerenter', 'touchstart', 'touchend', 'click', 'focus', 'contextmenu'].forEach(ev =>
+    no.addEventListener(ev, dodge, { passive: false })
+  );
+  no.addEventListener('keydown', dodge);
+
+  function nearCheck(px, py) {
+    if (!$('s-question').classList.contains('active')) return;
+    const r = no.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (Math.hypot(px - cx, py - cy) < Math.max(r.width, 80) * 1.1) placeNo(false);
+  }
+  document.addEventListener('pointermove', (e) => nearCheck(e.clientX, e.clientY));
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (t) nearCheck(t.clientX, t.clientY); }, { passive: true });
+  document.addEventListener('touchmove',  (e) => { const t = e.touches[0]; if (t) nearCheck(t.clientX, t.clientY); }, { passive: true });
+
+  // ---------- Evet ----------
+  yes.addEventListener('click', (e) => {
+    burstAt(e.clientX || innerWidth / 2, e.clientY || innerHeight / 2, 26);
+    sfx.yes();
+    setTimeout(() => {
+      show('s-thanks');
+      sfx.thanks();
+      rainFor(7000);
+      setTimeout(() => $('gameCta').classList.add('in'), 3500);
+    }, 450);
+  });
+
+  // ====================== OYUN ======================
+  const arena = $('arena'), gFill = $('gFill'), gNum = $('gNum'), gTry = $('gTry'),
+        gMsg = $('gMsg'), bubble = $('bubble'), hud = $('hud');
+  const GOAL = 10, BW = 72, BH = 80, PERCH_Y = 104;
+
+  // ✏️ Kuşların konuşma balonları
+  const speech = {
+    pusat: [
+      'Pusatcicikuş bu kalbi senden çaldı',
+      'Pusatcicikuşoğlu oyunu bitirmene izin vermiyor',
+      'Pusat bu oyunu yapan kişiyle evlenmeni istiyor'
+    ],
+    nazar: [
+      'Nazarbicicikuş olduğundan bu kalbi kendisine layık gördü',
+      'Nazar da cicikuşoğullarından bu yüzden bu kalp onun',
+      'Aşkkuş senin de aşk yaşamanı istiyor'
+    ]
+  };
+
+  const BIRD_SVG = `
+  <svg viewBox="0 0 80 84" width="72" height="80" aria-hidden="true">
+    <path d="M18 62 L2 82 L22 76 L30 70 Z" fill="var(--w)"/>
+    <path d="M24 66 L12 84 L30 78 Z" fill="var(--w)" opacity=".8"/>
+    <path d="M36 76 L36 83 M44 76 L44 83" stroke="#e0a458" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="40" cy="54" rx="22" ry="25" fill="var(--b)"/>
+    <ellipse cx="46" cy="60" rx="14" ry="17" fill="var(--bl)"/>
+    <g class="wing"><path d="M18 46 C14 64 26 76 40 72 C32 64 30 54 34 42 Z" fill="var(--w)"/></g>
+    <circle cx="50" cy="28" r="17" fill="var(--b)"/>
+    <path d="M38 26 C42 12 58 10 66 22 C58 18 46 18 38 26 Z" fill="var(--bl)" opacity=".55"/>
+    <path d="M64 28 C73 28 74 36 66 38 C64 35 63 31 64 28 Z" fill="#f2b84b"/>
+    <circle cx="57" cy="25" r="4.5" fill="#fff"/><circle cx="58" cy="25.5" r="2.2" fill="#222"/>
+    <circle cx="55" cy="33" r="3" fill="var(--w)" opacity=".5"/>
+  </svg>`;
+
+  const birds = {
+    pusat: { el: $('birdPusat'), face: 1,  homeX: 0, homeY: 0 },
+    nazar: { el: $('birdNazar'), face: -1, homeX: 0, homeY: 0 }
+  };
+  Object.values(birds).forEach(b => b.el.insertAdjacentHTML('beforeend', BIRD_SVG));
+
+  const G = { running: false, locked: false, count: 0, tries: 0, hearts: [], turn: 0,
+              said: { pusat: 0, nazar: 0 }, aw: 0, ah: 0, last: 0, spawnAcc: 0, final: false };
+
+  function setBird(b, x, y, face) {
+    b.el.style.left = x + 'px';
+    b.el.style.top = y + 'px';
+    b.el.querySelector('svg').classList.toggle('flip', face === -1);
+  }
+  function layoutBirds() {
+    G.aw = arena.clientWidth; G.ah = arena.clientHeight;
+    birds.pusat.homeX = Math.max(8, G.aw * 0.18 - BW / 2);
+    birds.nazar.homeX = Math.min(G.aw - BW - 8, G.aw * 0.82 - BW / 2);
+    Object.values(birds).forEach(b => {
+      b.homeY = PERCH_Y - BH + 4;
+      b.el.style.transition = 'none';
+      setBird(b, b.homeX, b.homeY, b.face);
+      void b.el.offsetWidth;
+      b.el.style.transition = '';
+    });
+  }
+
+  function updateHud() {
+    gFill.style.width = (G.count / GOAL * 100) + '%';
+    gNum.textContent = G.count + ' / ' + GOAL;
+    gTry.textContent = 'Deneme: ' + (G.tries + 1);
+  }
+
+  function spawnHeart(gold) {
+    const el = document.createElement('div');
+    el.className = 'heart' + (gold ? ' gold' : '');
+    el.textContent = gold ? '💖' : pick(['❤️', '💗', '💕', '💖']);
+    const size = gold ? 68 : 54;
+    el.style.width = el.style.height = size + 'px';
+    el.style.fontSize = (gold ? 52 : 40) + 'px';
+    const h = {
+      el, gold, size,
+      x: gold ? G.aw / 2 - size / 2 : rand(8, Math.max(9, G.aw - size - 8)),
+      y: G.ah + 10,
+      vy: gold ? 58 : rand(60, 95)
+    };
+    el.style.transform = `translate(${h.x}px, ${h.y}px)`;
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); onTap(h); });
+    arena.appendChild(el);
+    G.hearts.push(h);
+    return h;
+  }
+  function removeHeart(h, fade) {
+    G.hearts = G.hearts.filter(x => x !== h);
+    if (fade) { h.el.classList.add('fade'); setTimeout(() => h.el.remove(), 320); }
+    else h.el.remove();
+  }
+
+  function onTap(h) {
+    if (G.locked) return;
+    if (h.gold) return intervene(h);       // son kalp: kuşlar araya girer
+    const r = h.el.getBoundingClientRect();
+    burstAt(r.left + r.width / 2, r.top + r.height / 2, 6);
+    sfx.collect();
+    removeHeart(h, false);
+    G.count++;
+    updateHud();
+    if (G.count >= GOAL - 1) startFinal();
+  }
+
+  function startFinal() {
+    G.final = true;
+    G.hearts.slice().forEach(h => { if (!h.gold) removeHeart(h, true); });
+    gMsg.textContent = 'Son kalp! 🥹';
+    spawnHeart(true);
+  }
+
+  function showBubble(who, x, y) {
+    const lines = speech[who];
+    bubble.textContent = lines[G.said[who]++ % lines.length];
+    bubble.style.left = Math.min(Math.max(x + BW / 2, 125), G.aw - 125) + 'px';
+    const bh = bubble.offsetHeight;
+    const above = y - 32 - bh;
+    const below = above < PERCH_Y + 14;     // tüneğin üstüne taşacaksa kuşun altına koy
+    bubble.classList.toggle('below', below);
+    bubble.style.top = (below ? y + BH + 12 : above) + 'px';
+    bubble.classList.add('show');
+    setTimeout(() => bubble.classList.remove('show'), 3100);
+  }
+
+  function intervene(h) {
+    if (G.locked) return;
+    G.locked = true;
+    const who = G.turn % 2 === 0 ? 'pusat' : 'nazar';
+    G.turn++;
+    const b = birds[who];
+    h.el.style.pointerEvents = 'none';
+    gMsg.textContent = '';
+    const tx = h.x + h.size / 2 - BW / 2, ty = h.y + h.size / 2 - BH / 2;
+
+    // 1) Kuş kalbe uçar
+    b.el.classList.add('flying');
+    setBird(b, tx, ty, tx < b.homeX ? -1 : 1);
+    sfx.chirp(who); sfx.flap();
+
+    setTimeout(() => {
+      // 2) Kalbi bozar
+      showBubble(who, tx, ty);
+      sfx.chirp(who);
+      if (who === 'pusat') {
+        h.el.classList.add('carried');          // kalbi kapıp götürür
+        void h.el.offsetWidth;
+        h.el.style.transform = `translate(${b.homeX + 20}px, ${b.homeY + 30}px) scale(.4)`;
+        h.el.style.opacity = '0';
+      } else {
+        h.el.textContent = '💔';                // kalbi gagalar, kırılır
+        h.el.classList.remove('gold');
+        h.el.classList.add('broken');
+        void h.el.offsetWidth;
+        h.el.style.transform = `translate(${h.x}px, ${h.y + 150}px) rotate(40deg)`;
+        h.el.style.opacity = '0';
+      }
+      sfx.fail();
+    }, 1000);
+
+    setTimeout(() => {
+      // 3) Kuş tüneğine döner
+      setBird(b, b.homeX, b.homeY, b.face);
+      sfx.flap();
+    }, 3600);
+
+    setTimeout(() => {
+      // 4) Oyun geri sarar
+      b.el.classList.remove('flying');
+      removeHeart(h, false);
+      G.final = false;
+      G.count = who === 'pusat' ? 3 : 4;
+      G.tries++;
+      updateHud();
+      hud.classList.remove('shake'); void hud.offsetWidth; hud.classList.add('shake');
+      G.locked = false;
+    }, 4600);
+  }
+
+  function loop(ts) {
+    if (!G.running) return;
+    const dt = Math.min(0.05, (ts - G.last) / 1000 || 0);
+    G.last = ts;
+    if (!G.locked) {
+      if (!G.final) {
+        G.spawnAcc += dt;
+        if (G.spawnAcc > 0.75 && G.hearts.length < 6) { G.spawnAcc = 0; spawnHeart(false); }
+      }
+      for (const h of G.hearts.slice()) {
+        h.y -= h.vy * dt;
+        h.el.style.transform = `translate(${h.x}px, ${h.y}px)`;
+        if (h.gold) {
+          if (h.y < G.ah * 0.42) { intervene(h); break; }    // son kalp yukarı varmadan kuş yetişir
+        } else if (h.y < PERCH_Y + 10) {
+          removeHeart(h, true);
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    if (G.running) return;
+    layoutBirds();
+    updateHud();
+    G.running = true;
+    G.last = performance.now();
+    spawnHeart(false);
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', () => { if (G.running && !G.locked) layoutBirds(); });
+
+  $('gameBtn').addEventListener('click', () => {
+    sfx.click();
+    show('s-game');
+    startGame();
+  });
+  // ===================================================
+</script>
+</body>
+</html>
